@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **Examples moved to the v0.1.13 stack (three of four)** — hello-cube, gopher and fullscreen-overlay now build with g3d v0.1.13, gogpu v0.56.2, gg v0.52.10, gpucontext v0.32.3, wgpu v0.35.10 and gputypes v0.9.3 (as each needs them). fullscreen-overlay's key handler follows gpucontext v0.32.3's `EventSource.OnKeyPress(func(gpucontext.KeyEvent))`. viewport3d stays on the previous stack until ui ships a release built against gpucontext v0.32.3 (ui v0.1.57 still uses the old key-callback signature); it moves in a follow-up.
+
 ## [0.1.13] - 2026-12-15
 
 ### Changed
