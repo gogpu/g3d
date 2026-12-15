@@ -202,8 +202,8 @@ func main() {
 	})
 
 	// Space toggles animation pause/resume.
-	app.EventSource().OnKeyPress(func(key gpucontext.Key, _ gpucontext.Modifiers) {
-		if key == gpucontext.KeySpace {
+	app.EventSource().OnKeyPress(func(ev gpucontext.KeyEvent) {
+		if ev.Key == gpucontext.KeySpace {
 			paused = !paused
 			if paused {
 				log.Println("Animation paused")
