@@ -132,6 +132,44 @@ func TestRenderSphereOnSoftwareBackend(t *testing.T) {
 	}
 }
 
+func TestRenderTexturedMesh(t *testing.T) {
+	const size uint32 = 64 // 64 px × 4 B = 256 B per row, the copy alignment
+
+	provider := newSoftwareProvider(t, gputypes.TextureFormatRGBA8UnormSrgb)
+	renderer, err := NewRenderer(provider)
+	if err != nil {
+		t.Fatalf("NewRenderer: %v", err)
+	}
+	defer renderer.Release()
+	renderer.SetSize(size, size)
+
+	scene := NewScene()
+	scene.SetBackground(Black)
+	sun := NewDirectionalLight(WithLightColor(White), WithLightIntensity(1)) // default direction (0, 0, -1)
+	scene.Add(sun.LightNode())
+	sphere := NewMesh(
+		NewSphereGeometry(1, WithSegments(32, 16)),
+		NewStandardMaterial(WithColor(White), WithRoughness(0.8)),
+	)
+	scene.Add(sphere.MeshNode())
+
+	camera := NewPerspectiveCamera(60, 1, 0.1, 100)
+	camera.CameraNode().SetPosition(Vec3{X: 0, Y: 0, Z: 3})
+
+	pixels := renderSoftwareRGBA8(t, provider, renderer, scene, camera, size)
+	at := func(x, y uint32) [4]byte {
+		i := (y*size + x) * 4
+		return [4]byte{pixels[i], pixels[i+1], pixels[i+2], pixels[i+3]}
+	}
+
+	if corner := at(0, 0); corner[0] > 8 || corner[1] > 8 || corner[2] > 8 {
+		t.Errorf("corner pixel = %v, want the black background", corner)
+	}
+	if center := at(size/2, size/2); center[0] < 128 || center[1] < 128 || center[2] < 128 {
+		t.Errorf("center pixel = %v, want the lit front of the sphere (each channel >= 128)", center)
+	}
+}
+
 // TestAlphaMaskDiscardOnSoftwareBackend: a masked fragment below the cutoff
 // writes neither color nor depth, so the red box behind the masked box shows
 // through at the center. wgpu's software backend ran discard as a plain
