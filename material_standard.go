@@ -116,7 +116,7 @@ func (m *StandardMaterial) UniformData() []byte {
 	return buf[:]
 }
 
-// Texture returns texture.
-func (m *StandardMaterial) Texture() *Texture {
+// BaseColorTexture returns texture.
+func (m *StandardMaterial) BaseColorTexture() *Texture {
 	return m.texture
 }

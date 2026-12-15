@@ -25,8 +25,8 @@ func NewTexture(img image.Image, options ...TextureOption) *Texture {
 
 	tex := &Texture{
 		data:         rgba.Pix,
-		width:        bounds.Dy(),
-		height:       bounds.Dx(),
+		width:        bounds.Dx(),
+		height:       bounds.Dy(),
 		magFilter:    gputypes.FilterModeLinear,
 		minFilter:    gputypes.FilterModeLinear,
 		addressModeU: gputypes.AddressModeClampToEdge,
@@ -121,7 +121,7 @@ func (r *Renderer) createTextureDescriptor(device *wgpu.Device, tex *Texture) (*
 		MipLevelCount: 1,
 		SampleCount:   1,
 		Dimension:     gputypes.TextureDimension2D,
-		Format:        gputypes.TextureFormatRGBA8Unorm,
+		Format:        gputypes.TextureFormatRGBA8UnormSrgb,
 		Usage:         gputypes.TextureUsageTextureBinding | gputypes.TextureUsageCopyDst,
 	})
 

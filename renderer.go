@@ -491,7 +491,7 @@ func (r *Renderer) recordDrawCall(
 		return fmt.Errorf("write material uniforms[%d]: %w", idx, err)
 	}
 
-	tex, err := r.getTextureDescriptor(device, mat.Texture())
+	tex, err := r.getTextureDescriptor(device, mat.BaseColorTexture())
 	if err != nil {
 		return fmt.Errorf("get texture descriptor: %w", err)
 	}
