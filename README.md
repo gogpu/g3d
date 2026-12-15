@@ -22,6 +22,8 @@
   <a href="https://github.com/gogpu/g3d"><img src="https://img.shields.io/badge/Pure_Go-Zero_CGO-brightgreen" alt="Zero CGO"></a>
 </p>
 
+**Requirements:** Go 1.27 or newer
+
 ---
 
 ## What is g3d?
@@ -287,8 +289,6 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full architecture documenta
 ```bash
 go get github.com/gogpu/g3d
 ```
-
-**Requirements:** Go 1.25+
 
 ## Roadmap
 

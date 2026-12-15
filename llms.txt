@@ -1,6 +1,6 @@
 # g3d
 
-> g3d is a Pure Go 3D rendering library, not a game engine: a scene graph of nodes with parent-child transforms, perspective and orthographic cameras, box, sphere, plane and custom buffer geometry, an unlit BasicMaterial and a StandardMaterial (metallic-roughness parameters, Blinn-Phong shading today), ambient and directional lights, and a forward renderer with frustum culling and render buckets. It draws through gogpu/wgpu, so the same code runs on Vulkan, Metal, DirectX 12, OpenGL ES and a CPU software backend. Zero CGO; Go 1.25+.
+> g3d is a Pure Go 3D rendering library, not a game engine: a scene graph of nodes with parent-child transforms, perspective and orthographic cameras, box, sphere, plane and custom buffer geometry, an unlit BasicMaterial and a StandardMaterial (metallic-roughness parameters, Blinn-Phong shading today), ambient and directional lights, and a forward renderer with frustum culling and render buckets. It draws through gogpu/wgpu, so the same code runs on Vulkan, Metal, DirectX 12, OpenGL ES and a CPU software backend. Zero CGO.
 >
 > Two ways in: `NewRenderer` takes a `gpucontext.DeviceProvider` (for example a gogpu app) and shares its device; `NewRendererFromDevice` takes a `*wgpu.Device` and queue directly. `Render` draws a scene into a texture view; `RenderTo` records into a command encoder the caller owns, for composing with gogpu/gg or gogpu/ui in one frame. Pre-1.0: the API may change before v1.0. Planned next: Cook-Torrance PBR, textures, shadows, then glTF 2.0.
 

@@ -1,6 +1,6 @@
 module github.com/gogpu/g3d/examples/hello-cube
 
-go 1.25.0
+go 1.27.0
 
 require (
 	github.com/gogpu/g3d v0.1.12
