@@ -2,7 +2,10 @@ name: CI
 
 # CI Strategy:
 # - Tests run on Linux, macOS, and Windows (cross-platform 3D library)
-# - Go: oldstable + stable in the test matrix, plus the go.mod minimum (1.25) in test-minimum
+# - Go version: build, lint and deps legs read the floor from go.mod
+#   (go-version-file) with GOTOOLCHAIN: local; the test suite runs on the
+#   `stable` alias, test-minimum runs exactly the go.mod floor, and
+#   readme-parity keeps the README requirements line in step with go.mod.
 # - Pure Go via goffi (requires CGO_ENABLED=0 for build/lint)
 # - Race detection uses the toolchain's -race, which needs CGO_ENABLED=1 on
 #   that step only; the plain tests keep CGO_ENABLED=0, the build users ship.
@@ -10,10 +13,10 @@ name: CI
 #   comes from the shared action, which caches the pinned archive: on 2026-11-08
 #   the per-job release download returned 504 for over an hour.
 # - 386 is build-only: wgpu v0.34.11 compiles for 32-bit again (v0.34.9 did not:
-#   constant 4294967294 overflows int in core/track), but goffi v0.6.8 ships no
-#   386 syscall files, and g3d's tests import wgpu/hal/software, so vet and the
-#   tests cannot run for this target yet (measured 2026-11-08). Add them once
-#   goffi supports 386.
+#   constant 4294967294 overflows int in core/track), but goffi ships no 386
+#   syscall files, which wgpu's software backend (reached by g3d's tests via
+#   wgputest) needs, so vet and the tests cannot run for this target yet
+#   (measured 2026-11-08). Add them once goffi supports 386.
 #
 # Branch Strategy (GitHub Flow):
 # - main branch: Production-ready code
@@ -22,8 +25,8 @@ name: CI
 
 env:
   CGO_ENABLED: "0"
-  # Never download a newer Go behind our back: the job must run the Go it asked
-  # for, or the oldstable and minimum tests prove nothing.
+  # Never download a newer Go behind our back: each job must run the Go it
+  # asked for, or the stable and minimum legs prove nothing.
   GOTOOLCHAIN: local
 
 on:
@@ -52,9 +55,9 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Set up Go
-      uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
-        go-version: stable
+        go-version-file: go.mod
         cache: true
 
     - name: Download dependencies
@@ -77,9 +80,9 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Set up Go
-      uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
-        go-version: stable
+        go-version-file: go.mod
         cache: true
 
     - name: Build all packages for 386
@@ -88,7 +91,7 @@ jobs:
         GOARCH: 386
       run: go build ./...
 
-  # Unit tests - Cross-platform, oldstable and stable
+  # Unit tests - Cross-platform, on the stable Go
   test:
     name: Test - ${{ matrix.os }} - Go ${{ matrix.go-version }}
     runs-on: ${{ matrix.os }}
@@ -98,14 +101,14 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        go-version: [oldstable, stable]
+        go-version: [stable]
 
     steps:
     - name: Checkout code
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Set up Go
-      uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
         go-version: ${{ matrix.go-version }}
         cache: true
@@ -149,9 +152,9 @@ jobs:
         name: codecov-g3d
         fail_ci_if_error: true
 
-  # The go.mod `go` line is a promise to every importer, and this machine never
-  # tests it (it builds with GOTOOLCHAIN >= go1.27.3). This job tests exactly
-  # that line.
+  # The go.mod `go` line is a promise to every importer, and local machines
+  # build with a newer toolchain. This job tests exactly that line, read from
+  # go.mod itself (never a hardcoded number in the workflow).
   test-minimum:
     name: Test - ubuntu-latest - Go minimum
     runs-on: ubuntu-latest
@@ -160,13 +163,10 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-    - id: gomod
-      run: echo "go=$(awk '$1 == "go" { print $2; exit }' go.mod)" >> "$GITHUB_OUTPUT"
-
     - name: Set up Go
-      uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
-        go-version: ${{ steps.gomod.outputs.go }}
+        go-version-file: go.mod
         cache: true
 
     - run: go version
@@ -182,9 +182,9 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Set up Go
-      uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
-        go-version: '1.25'
+        go-version-file: go.mod
         cache: true
 
     # The pinned golangci-lint (version and sha256 live in the action) comes
@@ -222,9 +222,9 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Set up Go
-      uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
-        go-version: '1.25'
+        go-version-file: go.mod
         cache: true
 
     - name: Set up golangci-lint
@@ -249,7 +249,7 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Set up Go
-      uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
         go-version: stable
         cache: true
@@ -275,9 +275,9 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Set up Go
-      uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
-        go-version: '1.25'
+        go-version-file: go.mod
         cache: true
 
     # go-mod-outdated is pinned in tools/go.mod (checksums in tools/go.sum,
@@ -339,6 +339,19 @@ jobs:
       with:
         go-version-input: stable
 
+  # go.mod's `go` line and the README's one requirements line must agree (shared action):
+  # exactly one `**Requirements:** Go <V> or newer` line, no other Go-version claim and
+  # no static Go-version badge. Fails closed.
+  readme-parity:
+    name: README parity
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - uses: ./.github/actions/check-go-version-statement
+
   # The one check the main-protection ruleset requires once it switches to it.
   # Every job that must pass goes into needs, so adding a job or a matrix entry
   # never touches the ruleset. if: always() and the explicit result check are
@@ -348,7 +361,7 @@ jobs:
   required:
     name: Required checks
     if: always()
-    needs: [build, build-386, test, test-minimum, lint, lint-targets, formatting, deps]
+    needs: [build, build-386, test, test-minimum, readme-parity, lint, lint-targets, formatting, deps]
     runs-on: ubuntu-latest
 
     steps:

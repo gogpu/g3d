@@ -6,7 +6,7 @@ Thank you for your interest in contributing to g3d — the Pure Go 3D rendering 
 
 ## Requirements
 
-- **Go 1.25+**
+- **Go** — a toolchain at or above the minimum in [`go.mod`](go.mod) (see the README)
 - **golangci-lint** for code quality checks
 - **GPU** (Vulkan, DX12, Metal, or GLES) for visual testing; software backend for CI
 
@@ -84,7 +84,7 @@ go test -coverprofile=tmp/coverage.out ./...
 
 ### Go Conventions
 
-- **Go 1.25+** features welcome
+- **Modern Go** features welcome
 - **gofmt** — all code must be formatted
 - **golangci-lint** — zero issues required (see `.golangci.yml`)
 - **Naming**: `ID`, `URL`, `HTTP` uppercase; camelCase for unexported
