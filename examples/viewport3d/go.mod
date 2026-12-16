@@ -3,8 +3,8 @@ module github.com/gogpu/g3d/examples/viewport3d
 go 1.27.0
 
 require (
-	github.com/gogpu/g3d v0.1.13
-	github.com/gogpu/gg v0.52.11
+	github.com/gogpu/g3d v0.1.14
+	github.com/gogpu/gg v0.52.12
 	github.com/gogpu/gogpu v0.56.4
 	github.com/gogpu/gpucontext v0.32.3
 	github.com/gogpu/ui v0.1.58
