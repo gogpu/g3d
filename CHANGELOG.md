@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.14] - 2026-12-16
+
 ### Changed
+- **deps:** wgpu v0.35.9 → v0.35.12, indirect goffi v0.6.9 → v0.6.10 and webgpu v0.6.1 → v0.6.2; naga v0.22.9, gpucontext v0.32.3 and gputypes v0.9.3 stay at the versions wgpu v0.35.12 pins. wgpu v0.35.10, v0.35.11 and v0.35.12 are three PATCHes with no public API change: Metal uploads `_buffer_sizes` only for an entry point that reads a runtime-sized array (#484, by @cssbruno) and releases its present command buffer after commit, so one `MTLCommandBuffer` no longer leaks per presented frame (#460, reported by @Inmovilizame); the software backend runs the fragment shader of vertex-buffer draws that write no `@location` output and fills missing vertex components from `(0, 0, 0, 1)` (#517, by @samyfodil); GLES `CopyTextureToBuffer` writes the copied rows into the GL buffer as well as its CPU shadow (#518, by @samyfodil); Metal point-list pipelines draw points at one pixel (#521, by @samyfodil). goffi v0.6.10 (requires Go 1.27 or newer, already g3d's floor) aligns small composite and HFA arguments per target ABI on arm64, keeps Windows arm64 variadic calls out of the vector registers, pools by-reference struct copies on Windows amd64/arm64 and keeps System V amd64 argument-block refills in inline stack words (#158 by @cssbruno; #159, #161 by @samyfodil); webgpu v0.6.2 raises its goffi requirement to v0.6.10 (the `-tags rust` build only). g3d's rendering behaviour and public API are unchanged.
 - **Examples moved to the v0.1.13 stack** — hello-cube, gopher and fullscreen-overlay build with g3d v0.1.13, gogpu v0.56.2, gg v0.52.10, gpucontext v0.32.3, wgpu v0.35.10 and gputypes v0.9.3 (as each needs them); fullscreen-overlay's key handler follows gpucontext v0.32.3's `EventSource.OnKeyPress(func(gpucontext.KeyEvent))`. viewport3d builds with g3d v0.1.13, gg v0.52.11, gogpu v0.56.4, ui v0.1.58, gpucontext v0.32.3 and wgpu v0.35.12 (gputypes v0.9.3; indirect goffi v0.6.10, webgpu v0.6.2, naga v0.22.9) — ui v0.1.58 is the release that adapts to gpucontext v0.32.3's key-event callbacks (v0.1.57 still used the old signature).
 
 ## [0.1.13] - 2026-12-15
@@ -200,7 +203,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 **Example**
 - `examples/hello-cube/` — rotating lit cube demonstrating full g3d API
 
-[Unreleased]: https://github.com/gogpu/g3d/compare/v0.1.13...HEAD
+[Unreleased]: https://github.com/gogpu/g3d/compare/v0.1.14...HEAD
+[0.1.14]: https://github.com/gogpu/g3d/compare/v0.1.13...v0.1.14
 [0.1.13]: https://github.com/gogpu/g3d/compare/v0.1.12...v0.1.13
 [0.1.12]: https://github.com/gogpu/g3d/compare/v0.1.11...v0.1.12
 [0.1.11]: https://github.com/gogpu/g3d/compare/v0.1.10...v0.1.11
