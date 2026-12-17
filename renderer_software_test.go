@@ -7,6 +7,7 @@ package g3d
 
 import (
 	"context"
+	"image"
 	"testing"
 
 	"github.com/gogpu/gpucontext"
@@ -129,6 +130,80 @@ func TestRenderSphereOnSoftwareBackend(t *testing.T) {
 	}
 	if center := at(size/2, size/2); center[0] < 128 || center[1] < 128 || center[2] < 128 {
 		t.Errorf("center pixel = %v, want the lit front of the sphere (each channel >= 128)", center)
+	}
+}
+
+// dummyTexture creates new 2x2 texture with red & green pixels.
+func dummyTexture() *Texture {
+	img := image.NewNRGBA(image.Rect(0, 0, 2, 2))
+	img.Pix = []byte{
+		0xff, 0x0, 0x0, 0xff,
+		0x0, 0xff, 0x0, 0xff,
+		0x0, 0xff, 0x0, 0xff,
+		0xff, 0x0, 0x0, 0xff,
+	}
+	tex, _ := NewTexture(
+		img,
+		WithMinFilter(gputypes.FilterModeNearest),
+		WithMagFilter(gputypes.FilterModeNearest),
+	)
+
+	return tex
+}
+
+// TestRenderTexturedMesh renders a lit cube with a dummy texture end to end on a CPU
+// adapter and reads the pixels back.
+func TestRenderTexturedMesh(t *testing.T) {
+	const size uint32 = 64 // 64 px × 4 B = 256 B per row, the copy alignment
+
+	provider := newSoftwareProvider(t, gputypes.TextureFormatRGBA8Unorm)
+	renderer, err := NewRenderer(provider)
+	if err != nil {
+		t.Fatalf("NewRenderer: %v", err)
+	}
+	defer renderer.Release()
+	renderer.SetSize(size, size)
+
+	scene := NewScene()
+	scene.SetBackground(Black)
+	sun := NewDirectionalLight(WithLightColor(White), WithLightIntensity(1)) // default direction (0, 0, -1)
+	scene.Add(sun.LightNode())
+
+	cube := NewMesh(
+		NewBoxGeometry(2, 2, 2),
+		NewStandardMaterial(WithColor(White), WithBaseColorTexture(dummyTexture())),
+	)
+
+	scene.Add(cube.MeshNode())
+
+	camera := NewPerspectiveCamera(60, 1, 0.1, 100)
+	camera.CameraNode().SetPosition(Vec3{X: 0, Y: 0, Z: 3})
+
+	pixels := renderSoftwareRGBA8(t, provider, renderer, scene, camera, size)
+	at := func(x, y uint32) [4]byte {
+		i := (y*size + x) * 4
+		return [4]byte{pixels[i], pixels[i+1], pixels[i+2], pixels[i+3]}
+	}
+
+	topLeft := at(16, 16)
+	topRight := at(48, 16)
+	bottomLeft := at(16, 48)
+	bottomRight := at(48, 48)
+
+	if topLeft[0] < 200 || topLeft[1] > 100 || topLeft[2] > 100 {
+		t.Errorf("topLeft pixel = %v, should be red", topLeft)
+	}
+
+	if topRight[0] > 100 || topRight[1] < 200 || topRight[2] > 100 {
+		t.Errorf("topRight pixel = %v, should be green", topRight)
+	}
+
+	if bottomRight[0] < 200 || bottomRight[1] > 100 || bottomRight[2] > 100 {
+		t.Errorf("bottomRight pixel = %v, should be red", bottomRight)
+	}
+
+	if bottomLeft[0] > 100 || bottomLeft[1] < 200 || bottomLeft[2] > 100 {
+		t.Errorf("bottomLeft pixel = %v, should be green", bottomLeft)
 	}
 }
 
