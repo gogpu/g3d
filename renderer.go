@@ -777,6 +777,7 @@ func (r *Renderer) releasePersistentResources() {
 	for _, descriptor := range r.textures {
 		descriptor.Release()
 	}
+	r.textures = nil
 
 	// Release cached geometry buffers.
 	for _, buf := range r.geomVertBufs {

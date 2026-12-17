@@ -16,10 +16,10 @@ func WithMagFilter(filter gputypes.FilterMode) TextureOption { return magFilterO
 
 type minFilterOption struct{ filter gputypes.FilterMode }
 
-func (m minFilterOption) apply(t *Texture) { t.magFilter = m.filter }
+func (m minFilterOption) apply(t *Texture) { t.minFilter = m.filter }
 
 // WithMinFilter sets minification filter.
-func WithMinFilter(filter gputypes.FilterMode) TextureOption { return magFilterOption{filter} }
+func WithMinFilter(filter gputypes.FilterMode) TextureOption { return minFilterOption{filter} }
 
 type addressMode struct{ uMode, vMode gputypes.AddressMode }
 

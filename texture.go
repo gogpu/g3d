@@ -1,6 +1,7 @@
 package g3d
 
 import (
+	"errors"
 	"fmt"
 	"image"
 	"image/draw"
@@ -12,7 +13,8 @@ import (
 // NewTexture creates new Texture with the given options.
 // Defaults: magFilter=gputypes.FilterModeLinear, minFilter=gputypes.FilterModeLinear,
 // addressModeU=gputypes.AddressModeClampToEdge, addressModeV=gputypes.AddressModeClampToEdge.
-func NewTexture(img image.Image, options ...TextureOption) *Texture {
+// img argument shouldn't be equal to nil.
+func NewTexture(img image.Image, options ...TextureOption) (*Texture, error) {
 	var (
 		bounds = img.Bounds()
 		rgba   *image.NRGBA
@@ -21,6 +23,10 @@ func NewTexture(img image.Image, options ...TextureOption) *Texture {
 	if rgba, ok = img.(*image.NRGBA); !ok {
 		rgba = image.NewNRGBA(bounds)
 		draw.Draw(rgba, bounds, img, bounds.Min, draw.Src)
+	}
+
+	if len(rgba.Pix) != bounds.Dx()*bounds.Dy()*4 {
+		return nil, errors.New("invalid data size, should be: len(image.Pix) == width*height*4")
 	}
 
 	tex := &Texture{
@@ -37,7 +43,7 @@ func NewTexture(img image.Image, options ...TextureOption) *Texture {
 		opt.apply(tex)
 	}
 
-	return tex
+	return tex, nil
 }
 
 // Texture represents texture that can be passed as parameter for a material.
@@ -71,11 +77,11 @@ type textureDescriptor struct {
 	format  gputypes.TextureFormat
 }
 
-// Release ...
+// Release frees the texture, its view and its sampler.
 func (t *textureDescriptor) Release() {
-	t.texture.Release()
-	t.view.Release()
 	t.sampler.Release()
+	t.view.Release()
+	t.texture.Release()
 }
 
 // getTextureDescriptor returns existing texture descriptor or creates new.
