@@ -133,30 +133,33 @@ func TestRenderSphereOnSoftwareBackend(t *testing.T) {
 	}
 }
 
-// dummyTexture creates new 2x2 texture with red & green pixels.
-func dummyTexture() *Texture {
+// dummyTexture creates new 2x2 texture with red, green, blue & gray pixels.
+func dummyTexture(t *testing.T) *Texture {
 	img := image.NewNRGBA(image.Rect(0, 0, 2, 2))
 	img.Pix = []byte{
 		0xff, 0x0, 0x0, 0xff,
 		0x0, 0xff, 0x0, 0xff,
-		0x0, 0xff, 0x0, 0xff,
-		0xff, 0x0, 0x0, 0xff,
+		0x0, 0x0, 0xff, 0xff,
+		0xbc, 0xbc, 0xbc, 0xff,
 	}
-	tex, _ := NewTexture(
+	tex, err := NewTexture(
 		img,
 		WithMinFilter(gputypes.FilterModeNearest),
 		WithMagFilter(gputypes.FilterModeNearest),
 	)
 
+	if err != nil {
+		t.Fatalf("error creating new texture, error: %v", err)
+	}
 	return tex
 }
 
-// TestRenderTexturedMesh renders a lit cube with a dummy texture end to end on a CPU
+// TestRenderTexturedMesh renders an unlit cube with a dummy texture end to end on a CPU
 // adapter and reads the pixels back.
 func TestRenderTexturedMesh(t *testing.T) {
 	const size uint32 = 64 // 64 px × 4 B = 256 B per row, the copy alignment
 
-	provider := newSoftwareProvider(t, gputypes.TextureFormatRGBA8Unorm)
+	provider := newSoftwareProvider(t, gputypes.TextureFormatRGBA8UnormSrgb)
 	renderer, err := NewRenderer(provider)
 	if err != nil {
 		t.Fatalf("NewRenderer: %v", err)
@@ -166,12 +169,10 @@ func TestRenderTexturedMesh(t *testing.T) {
 
 	scene := NewScene()
 	scene.SetBackground(Black)
-	sun := NewDirectionalLight(WithLightColor(White), WithLightIntensity(1)) // default direction (0, 0, -1)
-	scene.Add(sun.LightNode())
 
 	cube := NewMesh(
 		NewBoxGeometry(2, 2, 2),
-		NewStandardMaterial(WithColor(White), WithBaseColorTexture(dummyTexture())),
+		NewBasicMaterial(WithColor(White), WithBaseColorTexture(dummyTexture(t))),
 	)
 
 	scene.Add(cube.MeshNode())
@@ -198,12 +199,12 @@ func TestRenderTexturedMesh(t *testing.T) {
 		t.Errorf("topRight pixel = %v, should be green", topRight)
 	}
 
-	if bottomRight[0] < 200 || bottomRight[1] > 100 || bottomRight[2] > 100 {
-		t.Errorf("bottomRight pixel = %v, should be red", bottomRight)
+	if bottomRight[0] != bottomRight[1] || bottomRight[2] != bottomRight[0] || bottomRight[0] > 133 || bottomRight[0] < 123 {
+		t.Errorf("bottomRight pixel = %v, should be grey", bottomRight)
 	}
 
-	if bottomLeft[0] > 100 || bottomLeft[1] < 200 || bottomLeft[2] > 100 {
-		t.Errorf("bottomLeft pixel = %v, should be green", bottomLeft)
+	if bottomLeft[0] > 100 || bottomLeft[1] > 100 || bottomLeft[2] < 200 {
+		t.Errorf("bottomLeft pixel = %v, should be blue", bottomLeft)
 	}
 }
 

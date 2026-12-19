@@ -25,6 +25,10 @@ func NewTexture(img image.Image, options ...TextureOption) (*Texture, error) {
 		draw.Draw(rgba, bounds, img, bounds.Min, draw.Src)
 	}
 
+	if rgba.Stride != bounds.Dx()*4 {
+		return nil, errors.New("invalid stride, should be image.Stride == width*4")
+	}
+
 	if len(rgba.Pix) != bounds.Dx()*bounds.Dy()*4 {
 		return nil, errors.New("invalid data size, should be: len(image.Pix) == width*height*4")
 	}
