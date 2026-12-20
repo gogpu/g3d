@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Examples moved to the v0.1.15 stack** — hello-cube, gopher, fullscreen-overlay and viewport3d now build with g3d v0.1.15; the rest of the chain is unchanged (gogpu v0.56.5, gg v0.52.14 for fullscreen-overlay and viewport3d, ui v0.1.59 for viewport3d, gpucontext v0.32.3, wgpu v0.35.14, gputypes v0.9.3, indirect goffi v0.6.10, webgpu v0.6.3, naga v0.22.11).
+
 ## [0.1.15] - 2026-12-20
 
 ### Changed
