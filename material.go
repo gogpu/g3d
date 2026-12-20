@@ -64,6 +64,6 @@ type Material interface {
 	// The byte layout must match the WGSL material uniform struct exactly.
 	UniformData() []byte
 
-	// BaseColorTexture returns texture.
+	// BaseColorTexture returns the material's base-color texture, or nil when none is set.
 	BaseColorTexture() *Texture
 }
