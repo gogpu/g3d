@@ -159,7 +159,7 @@ func dummyTexture(t *testing.T) *Texture {
 func TestRenderTexturedMesh(t *testing.T) {
 	const size uint32 = 64 // 64 px × 4 B = 256 B per row, the copy alignment
 
-	provider := newSoftwareProvider(t, gputypes.TextureFormatRGBA8UnormSrgb)
+	provider := newSoftwareProvider(t, gputypes.TextureFormatRGBA8Unorm)
 	renderer, err := NewRenderer(provider)
 	if err != nil {
 		t.Fatalf("NewRenderer: %v", err)
