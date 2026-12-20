@@ -3,7 +3,7 @@ module github.com/gogpu/g3d/examples/gopher
 go 1.27.0
 
 require (
-	github.com/gogpu/g3d v0.1.14
+	github.com/gogpu/g3d v0.1.15
 	github.com/gogpu/gogpu v0.56.5
 )
 

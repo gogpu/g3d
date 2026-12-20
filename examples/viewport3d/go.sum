@@ -4,8 +4,8 @@ github.com/go-webgpu/goffi v0.6.10 h1:jzrLGwI8OiDm4T58xQX3qGZO0lzv0hUbn0WcOoVMd9
 github.com/go-webgpu/goffi v0.6.10/go.mod h1:0HKm3HU9xNd08zOXeL6QMq0K1/AP46J5NFob6Kh0MdM=
 github.com/go-webgpu/webgpu v0.6.3 h1:tSe9U/zKfshvf/JRmM6SuZNFISN2pqjp6IVwF+ugXCY=
 github.com/go-webgpu/webgpu v0.6.3/go.mod h1:U5k6LbZP2flcT9QMBHK7hCuFImQK08r6nT6HXy2dksE=
-github.com/gogpu/g3d v0.1.14 h1:h0qagbLLaqjtUdm8PO3l8PA8hT5A/g+grjP+yEV21Y0=
-github.com/gogpu/g3d v0.1.14/go.mod h1:AlwptjZgyHuWieUQd7ca7ouHcPee98lA7DMJG9fyR+8=
+github.com/gogpu/g3d v0.1.15 h1:AeFFYeOJmcIkzjfBRgs/W6vcqpBuIUb0ANJLLiOAwWE=
+github.com/gogpu/g3d v0.1.15/go.mod h1:X7yTKLN1HwaCCBkQN2Dy5VZXWUCuhs2ARnyeHxrH5/E=
 github.com/gogpu/gg v0.52.14 h1:iZVlDQCikPcTUv20vkY/r6c64jCWYYhi2VuaJTUgFVo=
 github.com/gogpu/gg v0.52.14/go.mod h1:DRrbgwylCli+1zkOlFeRQZ48bHzc6KtyNoMguKt10GA=
 github.com/gogpu/gogpu v0.56.5 h1:8OCfnjrpacH/JAqkSIsjxfK/RzhokQbx+lpoOm17gF8=
