@@ -61,6 +61,9 @@ type Renderer struct {
 	geomIdxBufs   map[Geometry]*wgpu.Buffer
 	geomIdxCounts map[Geometry]uint32
 
+	vertGc *Gc[Geometry]
+	idxGc  *Gc[Geometry]
+
 	// Frame bind groups (group 0) — one per distinct pipeline used in a frame.
 	// Released at the start of the next frame, when the GPU has finished the
 	// previous command buffer (VSync guarantees this for swapchain-based rendering).
@@ -83,6 +86,8 @@ func NewRenderer(provider gpucontext.DeviceProvider) (*Renderer, error) {
 		renderList:  render.NewRenderList(),
 		depthFormat: gputypes.TextureFormatDepth24Plus,
 	}
+
+	attachGc(r)
 
 	if err := r.gpuState.SetDeviceProvider(provider); err != nil {
 		return nil, fmt.Errorf("g3d: init renderer: %w", err)
@@ -111,11 +116,27 @@ func NewRendererFromDevice(
 		surfaceFormat: surfaceFormat,
 	}
 
+	attachGc(r)
+
 	if err := r.gpuState.SetDeviceDirect(device, queue); err != nil {
 		return nil, fmt.Errorf("g3d: init renderer: %w", err)
 	}
 
 	return r, nil
+}
+
+func attachGc(r *Renderer) {
+	r.vertGc = NewGc[Geometry](10, func(geometry Geometry) {
+		buf := r.geomVertBufs[geometry]
+		delete(r.geomVertBufs, geometry)
+		buf.Release()
+	})
+	r.idxGc = NewGc[Geometry](10, func(geometry Geometry) {
+		buf := r.geomIdxBufs[geometry]
+		delete(r.geomIdxBufs, geometry)
+		delete(r.geomIdxCounts, geometry)
+		buf.Release()
+	})
 }
 
 // SetSize sets the render target dimensions and (re)creates the depth texture.
@@ -193,6 +214,9 @@ func (r *Renderer) RenderTo(
 	if err := r.validateRenderState(); err != nil {
 		return err
 	}
+
+	r.vertGc.Update()
+	r.idxGc.Update()
 
 	// Release bind groups from the previous frame. By the time a new frame
 	// begins, VSync guarantees the GPU has finished the previous command buffer.
