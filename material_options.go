@@ -96,5 +96,5 @@ type textureOption struct{ texture *Texture }
 func (t textureOption) applyBasic(m *BasicMaterial)       { m.texture = t.texture }
 func (t textureOption) applyStandard(m *StandardMaterial) { m.texture = t.texture }
 
-// WithBaseColorTexture sets texture.
+// WithBaseColorTexture sets the base-color texture sampled by the material.
 func WithBaseColorTexture(texture *Texture) MaterialOption { return textureOption{texture} }

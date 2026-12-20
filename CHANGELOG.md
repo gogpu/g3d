@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Base-color textures for materials** — `NewTexture(image.Image, ...TextureOption)` builds a CPU-side `Texture`, with `WithMagFilter`, `WithMinFilter` and `WithUVAddressMode` options; `WithBaseColorTexture` sets it on `BasicMaterial` and `StandardMaterial`, and `Material` gains `BaseColorTexture() *Texture`. Both built-in shaders sample the texture and multiply it by the material colour; a material without a texture samples an internal 1×1 white texture. Textures upload as `RGBA8UnormSrgb` and stay cached for the lifetime of the renderer (released in `Renderer.Release`). Contributed by @FDUTCH (#39).
+
 ### Changed
+- **`Material` interface gains `BaseColorTexture() *Texture`** — a breaking addition for code implementing `Material` outside g3d: custom implementations must add the method (returning `nil` when there is no texture). Pre-v1.0 breaking change.
 - **Examples moved to the v0.1.15 stack** — hello-cube, gopher, fullscreen-overlay and viewport3d now build with g3d v0.1.15; the rest of the chain is unchanged (gogpu v0.56.5, gg v0.52.14 for fullscreen-overlay and viewport3d, ui v0.1.59 for viewport3d, gpucontext v0.32.3, wgpu v0.35.14, gputypes v0.9.3, indirect goffi v0.6.10, webgpu v0.6.3, naga v0.22.11).
 
 ## [0.1.15] - 2026-12-20
