@@ -7,8 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.15] - 2026-12-20
+
 ### Changed
-- **Examples moved to the v0.1.14 stack** — hello-cube, gopher, fullscreen-overlay and viewport3d build with g3d v0.1.14, gogpu v0.56.4, gg v0.52.12 (fullscreen-overlay, viewport3d), ui v0.1.58 (viewport3d), gpucontext v0.32.3, wgpu v0.35.12 and gputypes v0.9.3, with indirect goffi v0.6.10, webgpu v0.6.2 and naga v0.22.9 (as each needs them).
+- **deps:** wgpu v0.35.12 → v0.35.14, indirect naga v0.22.9 → v0.22.11, webgpu v0.6.2 → v0.6.3 and golang.org/x/sys v0.47.0 → v0.51.0; goffi v0.6.10, gpucontext v0.32.3 and gputypes v0.9.3 unchanged. wgpu v0.35.13 and v0.35.14 are PATCHes with no public API change: v0.35.13 adds SPIR-V shader modules on Metal, GLES and DX12 (#523, by @samyfodil) and keeps queue order for writes into host-writable textures on Metal with fail-closed completion tracking (#522, by @samyfodil); v0.35.14 moves to naga v0.22.11 and webgpu v0.6.3. naga v0.22.10 fixes MSL: an entry point takes only the globals it names or refers to (#291), scalar `distance`/`length` are written as `metal::abs` (#290) and fixed-size array elements are padded to the array's stride (#292); it also reads `GLSL.std.450` S/U instructions with the instruction's signedness (#293) — all by @samyfodil. **Breaking WGSL input in naga v0.22.11 (Rust naga parity):** `f64` and the `lf` suffix now require `enable wgpu_f64;` — migration: add `enable wgpu_f64;` at the top of a shader that uses `f64` or `lf`; g3d's built-in shaders use neither. webgpu v0.6.3 raises `golang.org/x/sys` to v0.51.0 (whose `go.mod` requires Go 1.26.0, covered by g3d's Go 1.27 floor). g3d's rendering behaviour and public API are unchanged.
+- **Examples moved to the v0.1.14 stack and the current dependencies** — hello-cube, gopher, fullscreen-overlay and viewport3d build with g3d v0.1.14, gogpu v0.56.5, gg v0.52.14 (fullscreen-overlay, viewport3d), ui v0.1.59 (viewport3d), gpucontext v0.32.3, wgpu v0.35.14 and gputypes v0.9.3, with indirect goffi v0.6.10, webgpu v0.6.3 and naga v0.22.11 (as each needs them). They move to this release in a follow-up update.
 
 ## [0.1.14] - 2026-12-16
 
@@ -206,7 +209,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 **Example**
 - `examples/hello-cube/` — rotating lit cube demonstrating full g3d API
 
-[Unreleased]: https://github.com/gogpu/g3d/compare/v0.1.14...HEAD
+[Unreleased]: https://github.com/gogpu/g3d/compare/v0.1.15...HEAD
+[0.1.15]: https://github.com/gogpu/g3d/compare/v0.1.14...v0.1.15
 [0.1.14]: https://github.com/gogpu/g3d/compare/v0.1.13...v0.1.14
 [0.1.13]: https://github.com/gogpu/g3d/compare/v0.1.12...v0.1.13
 [0.1.12]: https://github.com/gogpu/g3d/compare/v0.1.11...v0.1.12
