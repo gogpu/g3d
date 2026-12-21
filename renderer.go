@@ -829,6 +829,10 @@ func (r *Renderer) releasePersistentResources() {
 	}
 	r.geomIdxBufs = nil
 	r.geomIdxCounts = nil
+
+	r.vertGc = nil
+	r.idxGc = nil
+	r.texturesGc = nil
 }
 
 // createVertexBuffer creates a vertex buffer from geometry data using
