@@ -8,7 +8,7 @@ type frameGc[T comparable] struct {
 }
 
 // newGc creates new frameGc instance.
-// clear function is called whenever cg wants to clear the passed resource.
+// onClear function is called whenever cg wants to clear the passed resource.
 func newGc[T comparable](ttl uint64, onClear func(T)) *frameGc[T] {
 	return &frameGc[T]{ttl: ttl, items: make(map[T]uint64), onClear: onClear}
 }
