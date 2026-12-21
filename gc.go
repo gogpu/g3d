@@ -12,7 +12,7 @@ func NewGc[T comparable](ttl uint64, clear func(T)) *Gc[T] {
 	return &Gc[T]{ttl: ttl, mp: make(map[T]uint64), clear: clear}
 }
 
-// Track tracks item.
+// Track adds item to the gc's tracking list.
 func (g *Gc[T]) Track(item T) {
 	g.mp[item] = g.frame
 }
