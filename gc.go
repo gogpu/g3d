@@ -18,7 +18,7 @@ func (g *frameGc[T]) trackItem(item T) {
 	g.items[item] = g.frame
 }
 
-// runCycle runs cg cleaning cycle.
+// runCycle runs gc cleaning cycle.
 func (g *frameGc[T]) runCycle() {
 	for item, frame := range g.items {
 		if g.frame-frame > g.ttl {
