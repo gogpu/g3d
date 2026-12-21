@@ -65,8 +65,9 @@ type Renderer struct {
 	geomIdxBufs   map[Geometry]*wgpu.Buffer
 	geomIdxCounts map[Geometry]uint32
 
-	vertGc *Gc[Geometry]
-	idxGc  *Gc[Geometry]
+	vertGc     *Gc[Geometry]
+	idxGc      *Gc[Geometry]
+	texturesGc *Gc[*Texture]
 
 	// Frame bind groups (group 0) — one per distinct pipeline used in a frame.
 	// Released at the start of the next frame, when the GPU has finished the
@@ -92,7 +93,7 @@ func NewRenderer(provider gpucontext.DeviceProvider) (*Renderer, error) {
 		textures:    make(map[*Texture]*textureDescriptor),
 	}
 
-	attachGc(r)
+	r.attachGc()
 
 	if err := r.gpuState.SetDeviceProvider(provider); err != nil {
 		return nil, fmt.Errorf("g3d: init renderer: %w", err)
@@ -122,7 +123,7 @@ func NewRendererFromDevice(
 		textures:      make(map[*Texture]*textureDescriptor),
 	}
 
-	attachGc(r)
+	r.attachGc()
 
 	if err := r.gpuState.SetDeviceDirect(device, queue); err != nil {
 		return nil, fmt.Errorf("g3d: init renderer: %w", err)
@@ -131,17 +132,24 @@ func NewRendererFromDevice(
 	return r, nil
 }
 
-func attachGc(r *Renderer) {
-	r.vertGc = NewGc[Geometry](10, func(geometry Geometry) {
+// attachGc attaches gc to dynamic resources.
+func (r *Renderer) attachGc() {
+	resourceTimeToLive := uint64(100)
+	r.vertGc = NewGc[Geometry](resourceTimeToLive, func(geometry Geometry) {
 		buf := r.geomVertBufs[geometry]
 		delete(r.geomVertBufs, geometry)
 		buf.Release()
 	})
-	r.idxGc = NewGc[Geometry](10, func(geometry Geometry) {
+	r.idxGc = NewGc[Geometry](resourceTimeToLive, func(geometry Geometry) {
 		buf := r.geomIdxBufs[geometry]
 		delete(r.geomIdxBufs, geometry)
 		delete(r.geomIdxCounts, geometry)
 		buf.Release()
+	})
+	r.texturesGc = NewGc[*Texture](resourceTimeToLive, func(texture *Texture) {
+		tex := r.textures[texture]
+		delete(r.textures, texture)
+		tex.Release()
 	})
 }
 
@@ -237,8 +245,9 @@ func (r *Renderer) RenderTo(
 		r.emptyTexture = tex
 	}
 
-	r.vertGc.Update()
-	r.idxGc.Update()
+	r.vertGc.Clear()
+	r.idxGc.Clear()
+	r.texturesGc.Clear()
 
 	// Release bind groups from the previous frame. By the time a new frame
 	// begins, VSync guarantees the GPU has finished the previous command buffer.
@@ -283,6 +292,12 @@ func (r *Renderer) buildRenderList(scene *Scene, camera Camera, cameraPos Vec3) 
 		mesh := meshFromNode(node)
 		if mesh == nil || mesh.geometry == nil || mesh.material == nil {
 			return
+		}
+
+		r.vertGc.Track(mesh.geometry)
+		r.idxGc.Track(mesh.geometry)
+		if tex := mesh.material.BaseColorTexture(); tex != nil {
+			r.texturesGc.Track(tex)
 		}
 
 		worldAABB := mesh.WorldBoundingBox()
