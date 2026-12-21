@@ -65,9 +65,9 @@ type Renderer struct {
 	geomIdxBufs   map[Geometry]*wgpu.Buffer
 	geomIdxCounts map[Geometry]uint32
 
-	vertGc     *Gc[Geometry]
-	idxGc      *Gc[Geometry]
-	texturesGc *Gc[*Texture]
+	vertGc     *frameGc[Geometry]
+	idxGc      *frameGc[Geometry]
+	texturesGc *frameGc[*Texture]
 
 	// Frame bind groups (group 0) — one per distinct pipeline used in a frame.
 	// Released at the start of the next frame, when the GPU has finished the
@@ -132,21 +132,21 @@ func NewRendererFromDevice(
 	return r, nil
 }
 
-// attachGc attaches gc to dynamic resources.
+// attachGc attaches frameGc to dynamic resources.
 func (r *Renderer) attachGc() {
 	resourceTimeToLive := uint64(100)
-	r.vertGc = NewGc[Geometry](resourceTimeToLive, func(geometry Geometry) {
+	r.vertGc = newGc[Geometry](resourceTimeToLive, func(geometry Geometry) {
 		buf := r.geomVertBufs[geometry]
 		delete(r.geomVertBufs, geometry)
 		buf.Release()
 	})
-	r.idxGc = NewGc[Geometry](resourceTimeToLive, func(geometry Geometry) {
+	r.idxGc = newGc[Geometry](resourceTimeToLive, func(geometry Geometry) {
 		buf := r.geomIdxBufs[geometry]
 		delete(r.geomIdxBufs, geometry)
 		delete(r.geomIdxCounts, geometry)
 		buf.Release()
 	})
-	r.texturesGc = NewGc[*Texture](resourceTimeToLive, func(texture *Texture) {
+	r.texturesGc = newGc[*Texture](resourceTimeToLive, func(texture *Texture) {
 		tex := r.textures[texture]
 		delete(r.textures, texture)
 		tex.Release()
@@ -245,9 +245,9 @@ func (r *Renderer) RenderTo(
 		r.emptyTexture = tex
 	}
 
-	r.vertGc.Clear()
-	r.idxGc.Clear()
-	r.texturesGc.Clear()
+	r.vertGc.runCycle()
+	r.idxGc.runCycle()
+	r.texturesGc.runCycle()
 
 	// Release bind groups from the previous frame. By the time a new frame
 	// begins, VSync guarantees the GPU has finished the previous command buffer.
@@ -294,10 +294,10 @@ func (r *Renderer) buildRenderList(scene *Scene, camera Camera, cameraPos Vec3) 
 			return
 		}
 
-		r.vertGc.Track(mesh.geometry)
-		r.idxGc.Track(mesh.geometry)
+		r.vertGc.trackItem(mesh.geometry)
+		r.idxGc.trackItem(mesh.geometry)
 		if tex := mesh.material.BaseColorTexture(); tex != nil {
-			r.texturesGc.Track(tex)
+			r.texturesGc.trackItem(tex)
 		}
 
 		worldAABB := mesh.WorldBoundingBox()
