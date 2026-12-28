@@ -294,12 +294,6 @@ func (r *Renderer) buildRenderList(scene *Scene, camera Camera, cameraPos Vec3) 
 			return
 		}
 
-		r.vertGc.trackItem(mesh.geometry)
-		r.idxGc.trackItem(mesh.geometry)
-		if tex := mesh.material.BaseColorTexture(); tex != nil {
-			r.texturesGc.trackItem(tex)
-		}
-
 		worldAABB := mesh.WorldBoundingBox()
 		if !frustum.IntersectsAABB(worldAABB) {
 			return
@@ -535,6 +529,10 @@ func (r *Renderer) recordDrawCall(
 		return fmt.Errorf("get texture descriptor: %w", err)
 	}
 
+	if tex != r.emptyTexture {
+		r.texturesGc.trackItem(mat.BaseColorTexture())
+	}
+
 	// Stale bind groups from the previous frame reference the same buffers with
 	// different content. Create a new bind group each frame and defer its release
 	// to the start of the next frame, when the GPU has finished.
@@ -569,6 +567,7 @@ func (r *Renderer) recordDrawCall(
 	if err != nil {
 		return fmt.Errorf("create vertex buffer: %w", err)
 	}
+	r.vertGc.trackItem(mesh.geometry)
 
 	if len(geom.Indices()) == 0 {
 		vertexCount := geom.VertexCount()
@@ -584,6 +583,7 @@ func (r *Renderer) recordDrawCall(
 	if err != nil {
 		return fmt.Errorf("create index buffer: %w", err)
 	}
+	r.idxGc.trackItem(mesh.geometry)
 
 	rp.SetVertexBuffer(0, vertBuf, 0)
 	rp.SetIndexBuffer(idxBuf, gputypes.IndexFormatUint32, 0)
