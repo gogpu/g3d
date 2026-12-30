@@ -74,6 +74,16 @@ type Renderer struct {
 	// WebGPU requires bind groups alive at submit time (wgpu-core track/mod.rs:631).
 	// Same pattern as gg's pendingBindGroupRelease.
 	pendingBindGroupRelease []*wgpu.BindGroup
+
+	currentFrame  uint64
+	resourceTTL   uint64
+	clearInterval uint64
+
+	vertGc     *frameGc[Geometry]
+	idxGc      *frameGc[Geometry]
+	texturesGc *frameGc[*Texture]
+
+	gcEnabled bool
 }
 
 // NewRenderer creates a Renderer using a shared GPU device from a DeviceProvider
@@ -81,14 +91,9 @@ type Renderer struct {
 // (wgpu's software backend, lavapipe, llvmpipe); the application decides
 // whether to require a hardware adapter. Returns an error if the provider's
 // device or queue is nil.
-func NewRenderer(provider gpucontext.DeviceProvider) (*Renderer, error) {
-	r := &Renderer{
-		gpuState:    gpu.NewGPUState(),
-		renderList:  render.NewRenderList(),
-		depthFormat: gputypes.TextureFormatDepth24Plus,
-		textures:    make(map[*Texture]*textureDescriptor),
-	}
-
+// options may be passed in order to customize Renderer behavior.
+func NewRenderer(provider gpucontext.DeviceProvider, options ...RendererOption) (*Renderer, error) {
+	r := newRendererWithOptions(options...)
 	if err := r.gpuState.SetDeviceProvider(provider); err != nil {
 		return nil, fmt.Errorf("g3d: init renderer: %w", err)
 	}
@@ -104,24 +109,56 @@ func NewRenderer(provider gpucontext.DeviceProvider) (*Renderer, error) {
 // NewRendererFromDevice creates a Renderer from an explicit wgpu device and queue.
 // Use this for standalone rendering, tests, or headless scenarios where there is
 // no gogpu application framework.
+// options may be passed in order to customize Renderer behavior.
 func NewRendererFromDevice(
 	device *wgpu.Device,
 	queue *wgpu.Queue,
 	surfaceFormat gputypes.TextureFormat,
+	options ...RendererOption,
 ) (*Renderer, error) {
-	r := &Renderer{
-		gpuState:      gpu.NewGPUState(),
-		renderList:    render.NewRenderList(),
-		depthFormat:   gputypes.TextureFormatDepth24Plus,
-		surfaceFormat: surfaceFormat,
-		textures:      make(map[*Texture]*textureDescriptor),
-	}
+	r := newRendererWithOptions(options...)
+	r.surfaceFormat = surfaceFormat
 
 	if err := r.gpuState.SetDeviceDirect(device, queue); err != nil {
 		return nil, fmt.Errorf("g3d: init renderer: %w", err)
 	}
 
 	return r, nil
+}
+
+// newRendererWithOptions creates new Renderer instance applying options passed.
+func newRendererWithOptions(options ...RendererOption) *Renderer {
+	r := &Renderer{
+		gpuState:      gpu.NewGPUState(),
+		renderList:    render.NewRenderList(),
+		depthFormat:   gputypes.TextureFormatDepth24Plus,
+		textures:      make(map[*Texture]*textureDescriptor),
+		resourceTTL:   100,
+		clearInterval: 10,
+	}
+
+	r.vertGc = newGc[Geometry](func(geometry Geometry) {
+		buf := r.geomVertBufs[geometry]
+		delete(r.geomVertBufs, geometry)
+		buf.Release()
+	})
+	r.idxGc = newGc[Geometry](func(geometry Geometry) {
+		buf := r.geomIdxBufs[geometry]
+		delete(r.geomIdxBufs, geometry)
+		delete(r.geomIdxCounts, geometry)
+		buf.Release()
+	})
+	r.texturesGc = newGc[*Texture](func(texture *Texture) {
+		tex := r.textures[texture]
+		delete(r.textures, texture)
+		tex.Release()
+	})
+
+	for _, opt := range options {
+		opt(r)
+	}
+
+	return r
 }
 
 // SetSize sets the render target dimensions and (re)creates the depth texture.
@@ -216,6 +253,9 @@ func (r *Renderer) RenderTo(
 		r.emptyTexture = tex
 	}
 
+	r.currentFrame++
+	r.tickGc()
+
 	// Release bind groups from the previous frame. By the time a new frame
 	// begins, VSync guarantees the GPU has finished the previous command buffer.
 	// This is the same deferred-release pattern as gg's pendingBindGroupRelease.
@@ -245,6 +285,22 @@ func (r *Renderer) validateRenderState() error {
 		return fmt.Errorf("g3d: depth texture not created, call SetSize first")
 	}
 	return nil
+}
+
+// tickGc ticks garbage collectors.
+func (r *Renderer) tickGc() {
+	if r.currentFrame%r.clearInterval != 0 || !r.gcEnabled {
+		return
+	}
+
+	r.ClearResources(r.resourceTTL)
+}
+
+// ClearResources clears resources that where unused for passed amount of frames.
+func (r *Renderer) ClearResources(unusedFor uint64) {
+	r.texturesGc.clearResources(unusedFor, r.currentFrame)
+	r.vertGc.clearResources(unusedFor, r.currentFrame)
+	r.idxGc.clearResources(unusedFor, r.currentFrame)
 }
 
 // buildRenderList traverses the scene, frustum-culls meshes, and populates
@@ -496,6 +552,10 @@ func (r *Renderer) recordDrawCall(
 		return fmt.Errorf("get texture descriptor: %w", err)
 	}
 
+	if tex != r.emptyTexture {
+		r.texturesGc.trackItem(mat.BaseColorTexture(), r.currentFrame)
+	}
+
 	// Stale bind groups from the previous frame reference the same buffers with
 	// different content. Create a new bind group each frame and defer its release
 	// to the start of the next frame, when the GPU has finished.
@@ -530,6 +590,7 @@ func (r *Renderer) recordDrawCall(
 	if err != nil {
 		return fmt.Errorf("create vertex buffer: %w", err)
 	}
+	r.vertGc.trackItem(mesh.geometry, r.currentFrame)
 
 	if len(geom.Indices()) == 0 {
 		vertexCount := geom.VertexCount()
@@ -545,6 +606,7 @@ func (r *Renderer) recordDrawCall(
 	if err != nil {
 		return fmt.Errorf("create index buffer: %w", err)
 	}
+	r.idxGc.trackItem(mesh.geometry, r.currentFrame)
 
 	rp.SetVertexBuffer(0, vertBuf, 0)
 	rp.SetIndexBuffer(idxBuf, gputypes.IndexFormatUint32, 0)
@@ -790,6 +852,10 @@ func (r *Renderer) releasePersistentResources() {
 	}
 	r.geomIdxBufs = nil
 	r.geomIdxCounts = nil
+
+	r.vertGc = nil
+	r.idxGc = nil
+	r.texturesGc = nil
 }
 
 // createVertexBuffer creates a vertex buffer from geometry data using
